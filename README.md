@@ -1,3 +1,14 @@
+> **CultureReset fork of [paperclipai/paperclip](https://github.com/paperclipai/paperclip).** The open-source app everyone uses to manage agents at work.
+>
+> - **Why it is here:** A pinned fork of Paperclip, the agent task board NODE hands work to. It adds cloud deploy config, a health endpoint and self-serve workspaces.
+> - **Does anything run from it:** No. NODE runs its own Paperclip install, not this fork.
+> - **Changes:** The default branch carries 6 CultureReset commits on top of upstream.
+> - **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/paperclipai/paperclip).
+>
+> The upstream README follows unchanged.
+
+---
+
 <p align="center">
   <img src="doc/assets/banner.jpg" alt="Paperclip is the app people use to manage AI agents for work." width="720" />
 </p>
