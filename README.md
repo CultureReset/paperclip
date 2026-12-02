@@ -1,7 +1,7 @@
 > **CultureReset fork of [paperclipai/paperclip](https://github.com/paperclipai/paperclip).** The open-source app everyone uses to manage agents at work.
 >
 > - **Why it is here:** A pinned fork of Paperclip, the agent task board NODE hands work to. It adds cloud deploy config, a health endpoint and self-serve workspaces.
-> - **Does anything run from it:** No. NODE runs its own Paperclip install, not this fork.
+> - **Does anything run from it:** Yes, a Vercel project. GitHub shows Vercel deploying the default branch to Production on push (latest successful deploy Nov 11, 2026, 5:29 PM CT), using the `/api/health` function and cloud deploy config added here. Nothing in the code shows the box's Paperclip, which hands out tasks to agents, depending on that deployment: on a customer box Paperclip runs locally.
 > - **Changes:** The default branch carries 6 CultureReset commits on top of upstream.
 > - **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/paperclipai/paperclip).
 >
