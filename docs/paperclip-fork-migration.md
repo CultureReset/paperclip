@@ -73,7 +73,7 @@ Mapping: npm `2026.1012.0` = upstream tag `v2026.1012.0` = `bba6a45f0d36` (verif
 | DB migrations (`packages/db/src/migrations/*.sql`) | `master`: 283 (last `0284_petite_genesis`). steve live DB: 304 (last `0305_chubby_vin_gonzales`). pinned: 498 (last `0499_numerous_whizzer`) -> 194 new migrations |
 | Node | pinned requires `>=24.11.0`; steve's service already uses v24.22.0 (the interactive shell's v22.23.3 is irrelevant to the service) |
 | Auth library | Better Auth 1.7.2 -> 1.7.16 (with an account migration) |
-| Adapters present in both | claude_local, codex_local, gemini_local, grok_local, cursor_local/cloud, opencode_local, pi_local, kimi_local, hermes, openclaw_gateway, ... (same set; versions move) |
+| Adapters present in both | claude_local, codex_local, gemini_local, grok_local, opencode_local, pi_local, kimi_local, hermes, openclaw_gateway, ... (same set; versions move) |
 
 **Do not run fork `master` on steve.** It is older than what is running and has fewer migrations (283) than the live database
 (304). That is a downgrade against a newer schema. The only sensible fork target is `nextgent/pinned-v2026.1202.0`
