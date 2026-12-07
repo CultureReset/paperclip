@@ -1,34 +1,70 @@
 ## About this copy (CultureReset)
 
-This is CultureReset's fork of **[paperclipai/paperclip](https://github.com/paperclipai/paperclip)** (default branch `master`). Upstream describes itself as: The open-source app everyone uses to manage agents at work.
+**What it is:** CultureReset's public GitHub fork of **[paperclipai/paperclip](https://github.com/paperclipai/paperclip)** (default branch `master`), the open-source "company" control plane for AI agents (Node/Express API, React board, `paperclipai` CLI, embedded or external PostgreSQL). This copy branched from upstream commit `01d9a12` (2026-09-26) and carries 8 CultureReset commits on top. Everything else in the tree is upstream code (`@paperclipai/*` packages at version `0.3.1`, 283 SQL migrations ending at `0284_petite_genesis`, about 2,290 test files).
 
-- **Why it is here:** A pinned fork of Paperclip, the work authority (agent task board) that A NEXT GENT hands work to. It adds cloud deploy config, a health endpoint for a UI-only Vercel deploy, self-serve workspaces and a GHCR CI fix.
-- **Does anything run from it:** No. NODE runs its own Paperclip install, not this fork.
-- **Sync state:** This copy branched from upstream commit `01d9a12` (2026-09-26). Upstream `master` now has 4547 commits that are not here, and this copy has 8 commit(s) that upstream does not have (checked 2026-12-07).
-- **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/paperclipai/paperclip).
+**What it does for A NEXT GENT:** Paperclip is the work authority (:3100) that Hermes, Claude Code and Codex run under. This fork adds cloud and sign-up changes (below). It is not what the box runs: per a migration plan on the branch `docs/paperclip-fork-migration-20261206`, the box runs the npm package `paperclipai@2026.1012.0` (the private mirror `CultureReset/paperclip-node` holds that source), and the plan says not to run this `master` on the box because it is older than the live database schema.
 
-### Changes made in this fork
+**Status:** fork with small additions, not run anywhere that this repo shows. The tests were not run for this README (the install is too large to be cheap). The "behind upstream" count of 4,547 commits comes from an earlier check on 2026-12-07; GitHub's cross-fork compare is blocked in this session, so it was not re-verified. The migration plan on the branch gives 3,751 commits behind upstream tag `v2026.1202.0` and 228 behind `v2026.1012.0`.
 
-| Commit | Date | What it does |
-|---|---|---|
-| `4e86d19` | 2026-10-01 | Added a "CyberCheck Business" plugin (each Paperclip company = one business, data via gcr-api-clean `POST /api/mcp`). |
-| `2432a48` | 2026-10-01 | Removed that plugin again ("Paperclip itself is the product"). Net effect of these two commits: nothing. |
-| `0343506` | 2026-10-01 | Self-serve workspaces. New `server/src/services/self-serve.ts` (`isSelfServeCompanyCreationEnabled()`: on only when `PAPERCLIP_SELF_SERVE_COMPANIES=true` and the instance is not Cloud-managed). `server/src/routes/companies.ts`: `POST /api/companies` also allowed for signed-in browser-session users when that flag is on; the creator becomes owner. `server/src/routes/health.ts` reports `features.selfServeCompanies`. `ui/src/components/CloudAccessGate.tsx` shows a new "Create your workspace" page instead of "No organization access". Docs in `doc/DEPLOYMENT-MODES.md` section 9. Tests in `server/src/__tests__/company-self-serve.test.ts` (4 cases). |
-| `a9b59ca` | 2026-10-01 | Merge of PR #2 (the branch `claude/what-do-i-have-aeo5cf` with the three commits above). |
-| `360f179` | 2026-10-16 | `ui/api/health.js`: a Vercel serverless `/api/health` that returns "Paperclip UI is deployed. Full backend is not yet connected." `ui/src/api/client.ts`: API base URL can be overridden with `VITE_API_BASE` (default `/api`). |
-| `dc0a649` | 2026-10-16 | `docker-compose.cloud.yml` (builds the root `Dockerfile` target `production`, port 3100, `PAPERCLIP_DEPLOYMENT_MODE=authenticated`, `PAPERCLIP_DEPLOYMENT_EXPOSURE=public`, healthcheck on `/api/health`) and `DEPLOY-CLOUD.md`, a how-to for running the full server with external Postgres so Jarvis (`nextgent`) can reach it at `PAPERCLIP_URL` (env names: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `PAPERCLIP_TOOL_ACTION_SIGNING_SECRET`, `PAPERCLIP_URL`, `PAPERCLIP_API_KEY`). |
-| `070b67c` | 2026-11-11 | Added a short CultureReset note to the top of this README. This section replaces it. |
-| `c4dd7aa` | 2026-11-29 | CI: `.github/workflows/docker.yml` computes a lowercase image name and uses it for every `ghcr.io/...` reference, because GHCR rejects the mixed-case `CultureReset` owner. |
+### How the CultureReset changes work
 
-### Gaps and risks in the fork changes
+1. **Self-serve workspaces (2026-10-01).**
+   - `server/src/services/self-serve.ts` exports `isSelfServeCompanyCreationEnabled()`. It is true only if `PAPERCLIP_SELF_SERVE_COMPANIES` is `true` and the instance is not Cloud-managed (`isCloudManagedInstance`).
+   - `server/src/routes/companies.ts` (`POST /api/companies`): the "Instance admin required" check now also passes for a browser-session user (`actor.source === "session"` with a `userId`) when self-serve is on. Board API keys and agents still get 403. The creator becomes the company's owner.
+   - `server/src/routes/health.ts`: the health body has `features.selfServeCompanies` (true only in `authenticated` deployment mode with the flag on). `ui/src/api/health.ts` adds the type.
+   - `ui/src/components/CloudAccessGate.tsx`: a signed-in user with no organization sees a new "Create your workspace" form (`CreateWorkspacePage`, calls `companiesApi.create`) when `features.selfServeCompanies` is true, else the old "No organization access" page.
+   - `doc/DEPLOYMENT-MODES.md` section 9 documents it (set `PAPERCLIP_AUTH_DISABLE_SIGN_UP=true` to close sign-ups).
+   - `server/src/__tests__/company-self-serve.test.ts` has 4 cases: 403 when off; 201 and owner membership when on; no self-serve for non-session actors; off on Cloud-managed instances. Not run.
+2. **CyberCheck Business plugin: added and removed (2026-10-01).** Commit `4e86d19` added `packages/plugins/plugin-cybercheck/` (14 files, 1,304 lines; a plugin that mapped each Paperclip company to one business and read data from the GCR API over `POST /api/mcp`); commit `2432a48` deleted all of it. Net effect on `master`: nothing.
+3. **Vercel UI-only deploy support (2026-10-16).** `ui/api/health.js` is a Vercel serverless function that always answers `{"status":"ok","message":"Paperclip UI is deployed. Full backend is not yet connected."}`. `ui/src/api/client.ts` now sets the API base to `VITE_API_BASE` if defined, else `/api`.
+4. **Cloud deploy files (2026-10-16).** `docker-compose.cloud.yml` builds the root `Dockerfile` target `production` (it exists; port 3100, tini as PID 1), with `PORT=3100`, `SERVE_UI=true`, `HOST=0.0.0.0`, `PAPERCLIP_DEPLOYMENT_MODE=authenticated`, `PAPERCLIP_DEPLOYMENT_EXPOSURE=public`, a `curl` healthcheck on `/api/health`, and `DATABASE_URL`, `BETTER_AUTH_SECRET`, `PAPERCLIP_TOOL_ACTION_SIGNING_SECRET` taken from the environment. `DEPLOY-CLOUD.md` is the how-to: external Postgres, generate the two secrets, deploy the container, then set `PAPERCLIP_URL` (and optionally `PAPERCLIP_API_KEY`) in the NEXT GENT app so Jarvis can pull agents, issues and routines and hand work through `/api/agents/{id}/heartbeat/invoke` and `/api/companies/{id}/issues`.
+5. **GHCR CI fix (2026-11-29).** `.github/workflows/docker.yml` gets a "Lowercase image name" step in three jobs and uses `steps.image.outputs.name` for every `ghcr.io/...` reference (image, push-by-digest, cache refs, `imagetools create`, canary promotion), because GHCR rejects the mixed-case owner name `CultureReset`.
 
-- The earlier note said 6 CultureReset commits; there are 8 (including the merge, the note itself and the 2026-11-29 CI fix).
-- `ui/api/health.js` always answers "ok" even though it says the backend is not connected, so it cannot be used as a real health check.
-- This fork is 4,500+ commits behind upstream `master`. Other CultureReset branches (listed below) may hold further work, for example `nextgent/foundation` and `nextgent/pinned-v2026.1202.0`; they were not reviewed for this README.
+### Where it fits
 
-### Other CultureReset branches
+- Jarvis (`nextgent`) is meant to call a live Paperclip API at `PAPERCLIP_URL` (from `DEPLOY-CLOUD.md`).
+- `paperclip-approval-bridge` talks to a Paperclip API on :3100; it does not depend on this fork.
+- The approval types in this code are `hire_agent`, `approve_ceo_strategy`, `budget_override_required`, `request_board_approval` (`packages/shared/src/constants.ts`). Adapter types: `process`, `http`, `claude_local`, `codex_local`, `paperclip_runner`, `cursor_cloud`, `gemini_local`, `grok_local`, `hermes_gateway`, `hermes_local`, `kimi_local`, `opencode_local`, `pi_local`, `cursor`, `openclaw_gateway`.
 
-These branches on this copy have CultureReset-style names. They are not the default branch and were not reviewed for this README: `backup/master-before-pin-20261203`, `build/nextgent-store-plugin`, `build/nextgent-surface`, `claude/agent-ecosystem-architecture-nzexu1`, `claude/repo-code-analysis-y4n1k7`, `claude/what-do-i-have-aeo5cf`, `codex/next-gent-launch`, `codex/nextgent-integration-20261005`, `cursor/fix-docker-ghcr-lowercase-f85b`, `docs/command-center-sms-approval`, `docs/paperclip-fork-migration-20261206`, `docs/product-readme`, `nextgent/foundation`, `nextgent/pinned-v2026.1202.0`, `upstream/v2026.1117.0`.
+### What's inside (upstream layout at the fork point)
+
+`git ls-files`: 7,816 files. Top level: `packages/` (2,706 files: `db`, `shared`, `adapters/*` (12 adapter packages plus `AUTHORING.md`), `plugins/*`, `mcp-server`, `paperclip-runner`, and others), `ui/` (2,124), `server/` (1,622; 74 non-test route files in `server/src/routes/`), `tests/` (294), `doc/` (279), `scripts/` (189), `cli/` (173), `docs/` (119), `.github/` (workflows: 20), `releases/` (30 release notes, newest `v2026.916.1`), `docker/` (26), `skills/`, `skills-releases/`, `.agents/`, `.claude/`, `.codex/`, `patches/` (12), `evals/`, `design/`, `announcements/`, `screenshots/` (12), plus root files `Dockerfile`, `package.json`, `pnpm-workspace.yaml`, `AGENTS.md`, `CONTRIBUTING.md`, `DESIGN.md`, `ROADMAP.md`, `SECURITY.md`, `LICENSE` (MIT, upstream's), and the two CultureReset files `DEPLOY-CLOUD.md` and `docker-compose.cloud.yml`. The structure matches `CultureReset/paperclip-node`, which is a newer snapshot; see its README for the route, schema, CLI and package inventory. That inventory was not repeated or re-checked here against this older tree.
+
+### Run / deploy
+
+Same as upstream: Node `>=24.11.0` and pnpm; `pnpm install`, then `pnpm dev` (API and UI on `http://127.0.0.1:3100`, embedded PostgreSQL when `DATABASE_URL` is unset), `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm db:migrate`. For the cloud variant: `docker compose -f docker-compose.cloud.yml up -d` with `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PAPERCLIP_TOOL_ACTION_SIGNING_SECRET` set. Env var names used by the fork's changes: `PAPERCLIP_SELF_SERVE_COMPANIES`, `PAPERCLIP_AUTH_DISABLE_SIGN_UP`, `PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN` (set in the test to simulate a Cloud-managed instance), `VITE_API_BASE`, `PAPERCLIP_URL`, `PAPERCLIP_API_KEY`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `PAPERCLIP_TOOL_ACTION_SIGNING_SECRET`, `PAPERCLIP_DEPLOYMENT_MODE`, `PAPERCLIP_DEPLOYMENT_EXPOSURE`, `PORT`, `HOST`, `SERVE_UI`.
+
+### Last month
+
+Commits on `master` since 2026-11-07:
+
+- **2026-11-29:** `c4dd7aa` GHCR lowercase fix (above).
+- **2026-12-07:** README rewrites (PR #9).
+- Earlier commits listed in the changes above (2026-10-01 and 2026-10-16) are older than a month; the 2026-11-11 commit `070b67c` added a short README note.
+
+Other branches in the fork (listed from `git ls-remote`; the latest commits of each were read, not their full contents):
+
+| Branch | What it is |
+|---|---|
+| `nextgent/pinned-v2026.1202.0` | exactly upstream tag `v2026.1202.0` per the migration plan; head commit is Devin Foley's release-notes commit (2026-12-02) |
+| `docs/paperclip-fork-migration-20261206` | adds `docs/paperclip-fork-migration.md` (196 lines): plan only, nothing applied. Describes how the box runs the npm package `2026.1012.0` as a user systemd unit, the version gap, and why only the pinned branch is a sane fork target |
+| `docs/command-center-sms-approval` | adds `docs/command-center-sms-approval.md`: a design for command-level SMS approval through Paperclip adapters and the approval gateway's hook. Design only |
+| `codex/next-gent-launch` (2026-09-30) | "make NEXT GENT and Jarvis the product front door": 20 files, adds `NEXT_GENT.md`, a `Jarvis.tsx` page, a NEXT GENT lockup and product config |
+| `build/nextgent-surface`, `build/nextgent-store-plugin`, `nextgent/foundation`, `codex/nextgent-integration-20261005` | work on a `packages/plugins/nextgent` plugin, Store menus and a `PAPERCLIP_APP_ORIGINS` setting (2026-10-01 to 2026-10-06); not on `master` |
+| `upstream/v2026.1117.0` | upstream tag `v2026.1117.0` carried as a branch |
+| `backup/master-before-pin-20261203` | same commit as `master` |
+| `chore/refresh-lockfile`, `cursor/fix-docker-ghcr-lowercase-f85b`, `claude/*` | lockfile bot, the GHCR fix branch, and three Claude working branches (not read) |
+
+### Gaps and risks
+
+- **Old base.** Upstream 4,500+ commits ahead; this `master` has fewer migrations (283) than the live box database (304 per the migration plan), so running it on the box would be a schema downgrade.
+- **`ui/api/health.js` always says ok** while saying the backend is not connected, so it is not a real health check.
+- **Self-serve opens company creation to any signed-in user** when `PAPERCLIP_SELF_SERVE_COMPANIES=true`. Pair it with `PAPERCLIP_AUTH_DISABLE_SIGN_UP` and `authenticated` mode as the doc says.
+- **`docker-compose.cloud.yml` has `version: "3.9"` and exposes port 3100 with `PAPERCLIP_DEPLOYMENT_EXPOSURE=public`,** so put TLS in front of it.
+- **Not verified:** tests, builds, the upstream tree contents beyond counts, the branch contents beyond their latest commits.
+- **No committed secrets** in the files changed by CultureReset (the docs use placeholders and generate-your-own instructions). Test fixtures upstream contain token-shaped strings in test files only (see `CultureReset/paperclip-node` notes); not checked here.
+
+For updates and issues, use [upstream](https://github.com/paperclipai/paperclip). License: MIT, from upstream.
 
 The upstream README follows unchanged.
 
