@@ -1,11 +1,36 @@
-> **CultureReset fork of [paperclipai/paperclip](https://github.com/paperclipai/paperclip).** The open-source app everyone uses to manage agents at work.
->
-> - **Why it is here:** A pinned fork of Paperclip, the agent task board NODE hands work to. It adds cloud deploy config, a health endpoint and self-serve workspaces.
-> - **Does anything run from it:** No. NODE runs its own Paperclip install, not this fork.
-> - **Changes:** The default branch carries 6 CultureReset commits on top of upstream.
-> - **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/paperclipai/paperclip).
->
-> The upstream README follows unchanged.
+## About this copy (CultureReset)
+
+This is CultureReset's fork of **[paperclipai/paperclip](https://github.com/paperclipai/paperclip)** (default branch `master`). Upstream describes itself as: The open-source app everyone uses to manage agents at work.
+
+- **Why it is here:** A pinned fork of Paperclip, the work authority (agent task board) that A NEXT GENT hands work to. It adds cloud deploy config, a health endpoint for a UI-only Vercel deploy, self-serve workspaces and a GHCR CI fix.
+- **Does anything run from it:** No. NODE runs its own Paperclip install, not this fork.
+- **Sync state:** This copy branched from upstream commit `01d9a12` (2026-09-26). Upstream `master` now has 4547 commits that are not here, and this copy has 8 commit(s) that upstream does not have (checked 2026-12-07).
+- **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/paperclipai/paperclip).
+
+### Changes made in this fork
+
+| Commit | Date | What it does |
+|---|---|---|
+| `4e86d19` | 2026-10-01 | Added a "CyberCheck Business" plugin (each Paperclip company = one business, data via gcr-api-clean `POST /api/mcp`). |
+| `2432a48` | 2026-10-01 | Removed that plugin again ("Paperclip itself is the product"). Net effect of these two commits: nothing. |
+| `0343506` | 2026-10-01 | Self-serve workspaces. New `server/src/services/self-serve.ts` (`isSelfServeCompanyCreationEnabled()`: on only when `PAPERCLIP_SELF_SERVE_COMPANIES=true` and the instance is not Cloud-managed). `server/src/routes/companies.ts`: `POST /api/companies` also allowed for signed-in browser-session users when that flag is on; the creator becomes owner. `server/src/routes/health.ts` reports `features.selfServeCompanies`. `ui/src/components/CloudAccessGate.tsx` shows a new "Create your workspace" page instead of "No organization access". Docs in `doc/DEPLOYMENT-MODES.md` section 9. Tests in `server/src/__tests__/company-self-serve.test.ts` (4 cases). |
+| `a9b59ca` | 2026-10-01 | Merge of PR #2 (the branch `claude/what-do-i-have-aeo5cf` with the three commits above). |
+| `360f179` | 2026-10-16 | `ui/api/health.js`: a Vercel serverless `/api/health` that returns "Paperclip UI is deployed. Full backend is not yet connected." `ui/src/api/client.ts`: API base URL can be overridden with `VITE_API_BASE` (default `/api`). |
+| `dc0a649` | 2026-10-16 | `docker-compose.cloud.yml` (builds the root `Dockerfile` target `production`, port 3100, `PAPERCLIP_DEPLOYMENT_MODE=authenticated`, `PAPERCLIP_DEPLOYMENT_EXPOSURE=public`, healthcheck on `/api/health`) and `DEPLOY-CLOUD.md`, a how-to for running the full server with external Postgres so Jarvis (`nextgent`) can reach it at `PAPERCLIP_URL` (env names: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `PAPERCLIP_TOOL_ACTION_SIGNING_SECRET`, `PAPERCLIP_URL`, `PAPERCLIP_API_KEY`). |
+| `070b67c` | 2026-11-11 | Added a short CultureReset note to the top of this README. This section replaces it. |
+| `c4dd7aa` | 2026-11-29 | CI: `.github/workflows/docker.yml` computes a lowercase image name and uses it for every `ghcr.io/...` reference, because GHCR rejects the mixed-case `CultureReset` owner. |
+
+### Gaps and risks in the fork changes
+
+- The earlier note said 6 CultureReset commits; there are 8 (including the merge, the note itself and the 2026-11-29 CI fix).
+- `ui/api/health.js` always answers "ok" even though it says the backend is not connected, so it cannot be used as a real health check.
+- This fork is 4,500+ commits behind upstream `master`. Other CultureReset branches (listed below) may hold further work, for example `nextgent/foundation` and `nextgent/pinned-v2026.1202.0`; they were not reviewed for this README.
+
+### Other CultureReset branches
+
+These branches on this copy have CultureReset-style names. They are not the default branch and were not reviewed for this README: `backup/master-before-pin-20261203`, `build/nextgent-store-plugin`, `build/nextgent-surface`, `claude/agent-ecosystem-architecture-nzexu1`, `claude/repo-code-analysis-y4n1k7`, `claude/what-do-i-have-aeo5cf`, `codex/next-gent-launch`, `codex/nextgent-integration-20261005`, `cursor/fix-docker-ghcr-lowercase-f85b`, `docs/command-center-sms-approval`, `docs/paperclip-fork-migration-20261206`, `docs/product-readme`, `nextgent/foundation`, `nextgent/pinned-v2026.1202.0`, `upstream/v2026.1117.0`.
+
+The upstream README follows unchanged.
 
 ---
 
