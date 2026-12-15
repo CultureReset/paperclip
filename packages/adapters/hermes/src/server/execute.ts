@@ -56,6 +56,16 @@ import {
 } from "./detect-model.js";
 import { reconcileHermesPaperclipSkills } from "./skills.js";
 
+// Linux limits one argv element to 128 KiB (MAX_ARG_STRLEN); bigger prompts go through stdin.
+export function buildHermesChatInputArgs(prompt: string): { args: string[]; stdin?: string } {
+  if (Buffer.byteLength(prompt, "utf8") <= 96 * 1024) {
+    return { args: ["chat", "-q", prompt] };
+  }
+
+  // Use stdin to avoid E2BIG from Linux's 128 KiB per-argument limit.
+  return { args: ["chat", "--query-file", "-"], stdin: prompt };
+}
+
 // ---------------------------------------------------------------------------
 // Config helpers
 // ---------------------------------------------------------------------------
@@ -441,7 +451,7 @@ export async function execute(
   // ── Build command args ─────────────────────────────────────────────────
   // Use -Q (quiet) to get clean output: just response + session_id line
   const useQuiet = cfgBoolean(config.quiet) === true; // default false
-  const args: string[] = ["chat", "-q", prompt];
+  const { args, stdin } = buildHermesChatInputArgs(prompt);
   if (useQuiet) args.push("-Q");
 
   if (model) {
@@ -560,6 +570,7 @@ export async function execute(
   const result = await runChildProcess(ctx.runId, hermesCmd, args, {
     cwd,
     env,
+    ...(stdin === undefined ? {} : { stdin }),
     timeoutSec,
     graceSec,
     onLog: wrappedOnLog,
