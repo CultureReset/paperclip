@@ -137,6 +137,10 @@ It looks like a task manager. Under the hood: org charts, budgets, governance, g
 
 <br/>
 
+## Where to find the code
+
+Start with `ui/src/` for the operator interface and `server/src/` for the backend. Shared packages live under `packages/`. Read `doc/SPEC-implementation.md` for the V1 implementation target and `doc/DEVELOPING.md` for the development workflow.
+
 ## Paperclip is right for you if
 
 - ✅ You want to build **autonomous AI organizations**
